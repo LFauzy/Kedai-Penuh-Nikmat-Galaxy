@@ -57,14 +57,17 @@ export function RestaurantOpenToggle({
     <>
       <div
         className={cn(
-          "flex items-center gap-2 rounded-full border px-2.5 py-1 text-xs font-semibold transition sm:px-3 sm:py-1.5",
+          "flex h-9 items-center gap-1.5 rounded-full border bg-white px-2.5 text-[11px] font-bold shadow-[0_4px_14px_rgba(120,40,30,0.08)] transition sm:h-11 sm:gap-2.5 sm:px-4 sm:text-[13.5px]",
           isOpen
-            ? "border-emerald-200 bg-success-soft text-success"
-            : "border-red-200 bg-red-50 text-destructive",
+            ? "border-[#E3EFE8] text-[#1B8A4E]"
+            : "border-red-200 text-[#C91F28]",
         )}
       >
         <span
-          className={cn("size-2 shrink-0 rounded-full", isOpen ? "bg-success" : "bg-destructive")}
+          className={cn(
+            "size-2 shrink-0 rounded-full sm:size-2.5",
+            isOpen ? "bg-[#22B567]" : "bg-[#C91F28]",
+          )}
         />
         <span className="whitespace-nowrap">{isOpen ? "Resto Buka" : "Resto Tutup"}</span>
         <Switch

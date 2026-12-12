@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, History, RefreshCw, Search, X } from "lucide-react";
+import { Eye, History, Search, X } from "lucide-react";
 import { useApi, useDebounced } from "@/hooks/use-api";
 import { formatDateTime, formatRupiah } from "@/lib/utils";
 import type { OrderDTO, Paginated } from "@/types";
@@ -39,7 +39,7 @@ export default function CashierHistoryPage() {
   });
   if (date) params.set("date", date);
 
-  const { data, isLoading, isValidating, error, refresh, reload } = useApi<Paginated<OrderDTO>>(
+  const { data, isLoading, error, refresh, reload } = useApi<Paginated<OrderDTO>>(
     `/api/cashier/orders?${params.toString()}`,
   );
 
@@ -48,22 +48,17 @@ export default function CashierHistoryPage() {
   }
 
   return (
-    <div>
+    <div className="flex flex-1 flex-col">
       <PageHeader
         title="Riwayat Transaksi"
         description="Cari transaksi sebelumnya berdasarkan nomor pesanan, meja, atau nama pelanggan."
-        actions={
-          <Button variant="outline" size="sm" onClick={refresh} disabled={isValidating}>
-            <RefreshCw className={isValidating ? "animate-spin" : ""} /> Segarkan
-          </Button>
-        }
       />
 
       {/* Filter Bar */}
-      <Card className="mb-4">
-        <CardContent className="grid gap-3 p-4 sm:grid-cols-[1fr_180px_165px_auto]">
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+      <Card className="mb-5">
+        <CardContent className="grid gap-3.5 p-4 sm:grid-cols-2 lg:grid-cols-[1fr_195px_190px_auto]">
+          <div className="relative sm:col-span-2 lg:col-span-1">
+            <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-[#7D6A66]" />
             <Input
               value={search}
               onChange={(e) => {
@@ -71,7 +66,7 @@ export default function CashierHistoryPage() {
                 setPage(1);
               }}
               placeholder="Cari nomor pesanan (mis. GX-...) / meja..."
-              className="pl-9"
+              className="h-11 pl-11 text-sm"
             />
           </div>
 
@@ -82,7 +77,7 @@ export default function CashierHistoryPage() {
               setPage(1);
             }}
           >
-            <SelectTrigger>
+            <SelectTrigger className="h-11 text-sm">
               <SelectValue placeholder="Semua Status" />
             </SelectTrigger>
             <SelectContent>
@@ -102,6 +97,7 @@ export default function CashierHistoryPage() {
             align="right"
             placeholder="Pilih tanggal"
             aria-label="Filter tanggal transaksi"
+            className="h-11 text-sm"
             onChange={(val) => {
               setDate(val);
               setPage(1);
@@ -109,21 +105,22 @@ export default function CashierHistoryPage() {
           />
 
           <Button
-            variant="ghost"
+            variant="outline"
             onClick={() => {
               setSearch("");
               setStatus("all");
               setDate("");
               setPage(1);
             }}
+            className="h-11 rounded-full border-[#EFE0DA] bg-[#FFF9F7] px-5 text-sm font-bold text-[#5E4E4B] hover:border-[#C91F28] hover:bg-[#FFF0EC] hover:text-[#C91F28]"
           >
-            <X /> Reset
+            <X className="size-4" /> Reset
           </Button>
         </CardContent>
       </Card>
 
-      <Card>
-        <CardContent className="p-0">
+      <Card className="flex flex-1 flex-col overflow-hidden">
+        <CardContent className="flex flex-1 flex-col p-0">
           {isLoading || !data ? (
             <div className="grid gap-3 p-5">
               <Skeleton className="h-12 w-full" />
@@ -138,7 +135,50 @@ export default function CashierHistoryPage() {
             />
           ) : (
             <>
-              <Table>
+              {/* Mobile & iPad Portrait Card Grid */}
+              <div className="grid gap-3 p-3.5 sm:p-4 md:grid-cols-2 lg:hidden">
+                {data.data.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    onClick={() => setSelectedId(o.id)}
+                    className="flex w-full flex-col gap-2.5 rounded-2xl border border-[#F3E4DE] bg-[#FFFDFC] p-4 text-left shadow-[0_2px_10px_rgba(120,40,30,0.04)] transition hover:border-[#C91F28]"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-extrabold text-[#252525]">{o.orderNumber}</p>
+                        <p className="text-xs text-[#7D6A66]">
+                          {o.tableName} · {o.customerName || "Tanpa nama"}
+                        </p>
+                      </div>
+                      <span className="tabular-nums shrink-0 text-sm font-extrabold text-[#C91F28]">
+                        {formatRupiah(o.total)}
+                      </span>
+                    </div>
+                    <p className="line-clamp-1 text-xs text-[#7D6A66]">
+                      {o.items.map((i) => `${i.quantity}x ${i.name}`).join(", ")}
+                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-[#F5EAE5] pt-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {o.payment && (
+                          <PaymentStatusBadge
+                            status={o.payment.status}
+                            simulated={o.payment.isSimulated}
+                          />
+                        )}
+                        <OrderStatusBadge status={o.status} />
+                      </div>
+                      <span className="text-[11px] text-[#8A7671]">
+                        {formatDateTime(o.createdAt)} WIB
+                      </span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden lg:block">
+                <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>No. Pesanan</TableHead>
@@ -204,7 +244,8 @@ export default function CashierHistoryPage() {
                     </TableRow>
                   ))}
                 </TableBody>
-              </Table>
+                </Table>
+              </div>
 
               <Pagination
                 page={data.page}
